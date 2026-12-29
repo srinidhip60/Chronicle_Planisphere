@@ -12,8 +12,9 @@
   />
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/menu.css" />
 </head>
-<body>
+<body data-view="menu">
   <div class="app-shell">
     <header class="site-header">
       <div class="brand">
@@ -23,9 +24,14 @@
           <p class="brand-subtitle">Celestial Vault &amp; Antique Star Chart</p>
         </div>
       </div>
-      <div class="header-meta" aria-live="polite">
-        <span class="meta-label">Local Sidereal</span>
-        <span id="sidereal-readout" class="meta-value">00h 00m</span>
+      <div class="header-actions">
+        <div class="header-meta" aria-live="polite">
+          <span class="meta-label">Local Sidereal</span>
+          <span id="sidereal-readout" class="meta-value">00h 00m</span>
+        </div>
+        <button id="btn-open-menu" class="control-btn control-btn--subtle" type="button">
+          Menu
+        </button>
       </div>
     </header>
 
@@ -60,6 +66,107 @@
         Reset
       </button>
     </footer>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <section id="main-menu" class="main-menu" aria-label="Main menu">
+    <div class="menu-inner">
+      <div class="menu-crest" aria-hidden="true">
+        <span class="crest-line"></span>
+        <span class="crest-star">✦</span>
+        <span class="crest-line"></span>
+      </div>
+      <p class="menu-kicker">Anno Celestialis</p>
+      <h2 class="menu-title">Chronicle<br />Planisphere</h2>
+      <p class="menu-tagline">Chart the drifting vault of ancient stars</p>
+
+      <nav class="menu-nav" aria-label="Primary actions">
+        <button id="btn-play" class="menu-btn menu-btn--primary" type="button">
+          Play
+        </button>
+        <button class="menu-btn" type="button" data-modal-open="modal-howto">
+          How to Play
+        </button>
+        <button class="menu-btn" type="button" data-modal-open="modal-settings">
+          Settings
+        </button>
+        <button class="menu-btn" type="button" data-modal-open="modal-credits">
+          Credits
+        </button>
+      </nav>
+
+      <p class="menu-footer">Midnight Navy &amp; Celestial Gold Edition</p>
+    </div>
+  </section>
+
+  <!-- How to Play Modal -->
+  <div id="modal-howto" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="howto-title" class="modal-title">How to Play</h3>
+        <button class="modal-close" type="button" data-modal-close aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Observe the engraved brass planisphere as the celestial sphere drifts
+          beneath the Roman numeral hour ring.
+        </p>
+        <ul class="modal-list">
+          <li>Press <strong>Play</strong> to enter the observatory view.</li>
+          <li>Toggle <strong>Constellations</strong> and the <strong>Graticule</strong> to study star alignments.</li>
+          <li>Adjust the <strong>Drift Rate</strong> or pause rotation to inspect the sky closely.</li>
+          <li>Press <strong>Esc</strong> or click <strong>Menu</strong> at any time to return here.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="settings-title" class="modal-title">Settings</h3>
+        <button class="modal-close" type="button" data-modal-close aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <label class="setting-row" for="setting-constellations">
+          <span class="setting-name">Show Constellations</span>
+          <input id="setting-constellations" type="checkbox" checked />
+        </label>
+        <label class="setting-row" for="setting-grid">
+          <span class="setting-name">Show Graticule</span>
+          <input id="setting-grid" type="checkbox" checked />
+        </label>
+        <label class="setting-row" for="setting-speed">
+          <span class="setting-name">Drift Rate</span>
+          <input id="setting-speed" type="range" min="0.2" max="4" step="0.1" value="1" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Credits Modal -->
+  <div id="modal-credits" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="credits-title" class="modal-title">Credits</h3>
+        <button class="modal-close" type="button" data-modal-close aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="credit-group">
+          <span class="credit-role">Concept &amp; Design</span>
+          <span class="credit-name">Chronicle Planisphere Studio</span>
+        </div>
+        <div class="credit-group">
+          <span class="credit-role">Typography</span>
+          <span class="credit-name">Cinzel, Cormorant Garamond &amp; JetBrains Mono</span>
+        </div>
+        <div class="credit-group">
+          <span class="credit-role">Rendering</span>
+          <span class="credit-name">HTML5 Canvas 2D Engine</span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="js/main.js"></script>

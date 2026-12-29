@@ -1,6 +1,7 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
 import { PlanisphereRenderer } from "./canvas/renderer.js";
 import { bindControls } from "./ui/controls.js";
+import { initMenu } from "./ui/menu.js";
 
 const canvas = document.getElementById("planisphere-canvas");
 const renderer = new PlanisphereRenderer(canvas);
@@ -13,12 +14,24 @@ const state = {
   rotation: 0,
 };
 
+let menu = null;
+
 const controls = bindControls(state, () => {
   state.isPlaying = true;
   state.showConstellations = true;
   state.showGrid = true;
   state.speedMultiplier = 1;
   state.rotation = 0;
+  menu?.syncSettingsUI();
+});
+
+menu = initMenu(state, {
+  onPlay: () => {
+    renderer.resize();
+  },
+  onSettingsChange: () => {
+    controls.syncButtons?.();
+  },
 });
 
 function handleResize() {

@@ -42,6 +42,7 @@ export function bindControls(state, onReset) {
   syncButtons();
 
   return {
+    syncButtons,
     updateSidereal(rotationRadians) {
       if (!siderealReadout) return;
       const normalized =
