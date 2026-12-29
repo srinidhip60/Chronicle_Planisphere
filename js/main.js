@@ -55,11 +55,41 @@ const portalReadout = document.getElementById("portal-readout");
 const objectiveBanner = document.getElementById("objective-banner");
 const gameOverModal = document.getElementById("modal-gameover");
 const victoryModal = document.getElementById("modal-victory");
+const pauseModal = document.getElementById("modal-pause");
 const retryBtn = document.getElementById("btn-retry");
 const playAgainBtn = document.getElementById("btn-play-again");
 const nextLevelBtn = document.getElementById("btn-next-level");
+const resumeBtn = document.getElementById("btn-resume");
+const pauseRestartBtn = document.getElementById("btn-pause-restart");
+const pauseMenuBtn = document.getElementById("btn-pause-menu");
 const hintBtn = document.getElementById("btn-hint");
 const soundBtn = document.getElementById("btn-sound");
+
+function setPaused(paused) {
+  if (state.isGameOver || state.isLevelComplete) return;
+  state.isPlaying = !paused;
+  pauseModal?.classList.toggle("is-open", paused);
+  controls?.syncButtons?.();
+}
+
+resumeBtn?.addEventListener("click", () => setPaused(false));
+pauseRestartBtn?.addEventListener("click", () => {
+  pauseModal?.classList.remove("is-open");
+  resetGameState();
+});
+pauseMenuBtn?.addEventListener("click", () => {
+  pauseModal?.classList.remove("is-open");
+  document.body.dataset.view = "menu";
+});
+
+window.addEventListener("keydown", (event) => {
+  if (
+    event.key.toLowerCase() === "p" &&
+    document.body.dataset.view === "playing"
+  ) {
+    setPaused(state.isPlaying);
+  }
+});
 
 const ROMAN_LEVELS = ["I", "II", "III", "IV", "V"];
 let soundEnabled = true;
@@ -219,6 +249,7 @@ function update(deltaSeconds) {
 
   if (
     document.body.dataset.view === "playing" &&
+    state.isPlaying &&
     !state.isGameOver &&
     !state.isLevelComplete
   ) {
