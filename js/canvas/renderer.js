@@ -1,12 +1,19 @@
 import { PLANISPHERE_DEFAULTS, ROMAN_HOURS, THEME } from "../config.js";
 import { CONSTELLATIONS, createStarfield } from "../data/celestialData.js";
 import { computeBoardLayout } from "./board.js";
+import {
+  createPlanisphereTexture,
+  drawManuscriptBorder,
+  drawMarginalia,
+} from "./ornaments.js";
 
 export class PlanisphereRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.stars = createStarfield(PLANISPHERE_DEFAULTS.starCount);
+    this.texture = createPlanisphereTexture(256);
+    this.texturePattern = null;
     this.layout = computeBoardLayout(1, 1);
     this.dpr = 1;
   }
@@ -32,6 +39,8 @@ export class PlanisphereRenderer {
     ctx.clearRect(0, 0, layout.width, layout.height);
 
     this.drawBackground(layout);
+    drawManuscriptBorder(ctx, layout);
+    drawMarginalia(ctx, layout);
     this.drawGameAreaFrame(layout);
     this.drawSkyDisc(layout);
     this.drawOuterBezel(layout);
@@ -126,6 +135,25 @@ export class PlanisphereRenderer {
     ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
     ctx.fillStyle = grad;
     ctx.fill();
+
+    // Subtle procedural copperplate/parchment grain overlay
+    if (!this.texturePattern && this.texture) {
+      this.texturePattern = ctx.createPattern(this.texture, "repeat");
+    }
+    if (this.texturePattern) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = this.texturePattern;
+      ctx.fillRect(
+        cx - outerRadius,
+        cy - outerRadius,
+        outerRadius * 2,
+        outerRadius * 2
+      );
+      ctx.restore();
+    }
   }
 
   drawOuterBezel(layout) {
