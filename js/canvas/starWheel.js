@@ -34,12 +34,13 @@ export const STAR_WHEEL_LAYERS = [
 /**
  * Returns the ring layer id at canvas coordinates (x, y), or null if outside.
  */
-export function getRingAtPoint(layout, x, y) {
+export function getRingAtPoint(layout, x, y, activeLayerIds = null) {
   const dx = x - layout.cx;
   const dy = y - layout.cy;
   const dist = Math.hypot(dx, dy);
 
   for (const layer of STAR_WHEEL_LAYERS) {
+    if (activeLayerIds && !activeLayerIds.includes(layer.id)) continue;
     const rMin = layout.innerRadius * layer.innerFactor;
     const rMax = layout.innerRadius * layer.outerFactor;
     if (dist >= rMin && dist <= rMax) {
@@ -69,7 +70,7 @@ export function attachStarWheelInput(canvas, renderer, state) {
 
   canvas.addEventListener("pointerdown", (event) => {
     const { x, y } = getPointerPos(event);
-    const ringId = getRingAtPoint(renderer.layout, x, y);
+    const ringId = getRingAtPoint(renderer.layout, x, y, state.activeLayerIds);
     if (!ringId) return;
 
     state.activeRing = ringId;
@@ -99,7 +100,7 @@ export function attachStarWheelInput(canvas, renderer, state) {
       return;
     }
 
-    const hovered = getRingAtPoint(renderer.layout, x, y);
+    const hovered = getRingAtPoint(renderer.layout, x, y, state.activeLayerIds);
     state.hoveredRing = hovered;
     canvas.style.cursor = hovered ? "grab" : "default";
   });
@@ -165,6 +166,9 @@ export function drawStarWheelLayers(ctx, layout, state) {
   const { innerRadius } = layout;
 
   for (const layer of STAR_WHEEL_LAYERS) {
+    if (state.activeLayerIds && !state.activeLayerIds.includes(layer.id)) {
+      continue;
+    }
     const rIn = innerRadius * layer.innerFactor;
     const rOut = innerRadius * layer.outerFactor;
     const rMid = (rIn + rOut) / 2;

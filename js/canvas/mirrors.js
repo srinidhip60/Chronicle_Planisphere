@@ -9,8 +9,11 @@ export const MIRROR_ANCHORS = [
   { id: "SW", dx: -1, dy: 1, label: "SW" },
 ];
 
-export function createInitialMirrors() {
-  return MIRROR_ANCHORS.map((anchor) => ({
+export function createInitialMirrors(onlyIds = null) {
+  const list = onlyIds
+    ? MIRROR_ANCHORS.filter((a) => onlyIds.includes(a.id))
+    : MIRROR_ANCHORS;
+  return list.map((anchor) => ({
     ...anchor,
     angle: 0,
     targetAngle: 0,

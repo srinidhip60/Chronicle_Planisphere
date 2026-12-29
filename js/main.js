@@ -24,13 +24,14 @@ const state = {
   hoveredRing: null,
   activeRing: null,
   rotationDirection: null,
+  activeLayerIds: ["outer"],
   ringAngles: {
-    outer: 0,
+    outer: Math.PI / 6, // Start slightly off-target so the player rotates to align
     middle: 0,
     inner: 0,
   },
   targetRingAngles: {
-    outer: 0,
+    outer: Math.PI / 6,
     middle: 0,
     inner: 0,
   },
@@ -39,9 +40,9 @@ const state = {
     middle: 0,
     inner: 0,
   },
-  mirrors: createInitialMirrors(),
-  inkMaxSeconds: 120,
-  inkRemaining: 120,
+  mirrors: createInitialMirrors(["NE"]),
+  inkMaxSeconds: 180,
+  inkRemaining: 180,
   isGameOver: false,
   portalProgress: 0,
   isLevelComplete: false,
@@ -73,17 +74,17 @@ function resetGameState() {
   state.showGrid = true;
   state.speedMultiplier = 1;
   state.rotation = 0;
-  state.ringAngles.outer = 0;
+  state.ringAngles.outer = Math.PI / 6;
   state.ringAngles.middle = 0;
   state.ringAngles.inner = 0;
-  state.targetRingAngles.outer = 0;
+  state.targetRingAngles.outer = Math.PI / 6;
   state.targetRingAngles.middle = 0;
   state.targetRingAngles.inner = 0;
   state.snapFlash.outer = 0;
   state.snapFlash.middle = 0;
   state.snapFlash.inner = 0;
   state.rotationDirection = null;
-  state.mirrors = createInitialMirrors();
+  state.mirrors = createInitialMirrors(["NE"]);
   state.inkRemaining = state.inkMaxSeconds;
   state.isGameOver = false;
   state.portalProgress = 0;
@@ -147,10 +148,10 @@ function update(deltaSeconds) {
   updateMirrors(state, deltaSeconds);
   updateConstellationAlignments(state, deltaSeconds);
 
-  // Portal opens when Cygnus is aligned and all 4 corner mirrors are active
-  const cygnusAligned = (state.constellationReveal?.cygnus || 0) > 0.75;
+  // Level I Portal opens when Ursa is aligned and the NE mirror switch is active
+  const ursaAligned = (state.constellationReveal?.ursa || 0) > 0.75;
   const allMirrorsOn = state.mirrors.every((m) => m.isOn);
-  const portalGoal = cygnusAligned && allMirrorsOn ? 1 : 0;
+  const portalGoal = ursaAligned && allMirrorsOn ? 1 : 0;
   state.portalProgress +=
     (portalGoal - state.portalProgress) * Math.min(1, deltaSeconds * 1.8);
 
