@@ -1,6 +1,11 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
 import { PlanisphereRenderer } from "./canvas/renderer.js";
 import { attachStarWheelInput, updateStarWheel } from "./canvas/starWheel.js";
+import {
+  attachMirrorInput,
+  createInitialMirrors,
+  updateMirrors,
+} from "./canvas/mirrors.js";
 import { bindControls } from "./ui/controls.js";
 import { initMenu } from "./ui/menu.js";
 
@@ -31,9 +36,11 @@ const state = {
     middle: 0,
     inner: 0,
   },
+  mirrors: createInitialMirrors(),
 };
 
 attachStarWheelInput(canvas, renderer, state);
+attachMirrorInput(canvas, renderer, state);
 
 let menu = null;
 
@@ -53,6 +60,7 @@ const controls = bindControls(state, () => {
   state.snapFlash.middle = 0;
   state.snapFlash.inner = 0;
   state.rotationDirection = null;
+  state.mirrors = createInitialMirrors();
   menu?.syncSettingsUI();
 });
 
@@ -83,6 +91,7 @@ function update(deltaSeconds) {
   }
 
   updateStarWheel(state, deltaSeconds);
+  updateMirrors(state, deltaSeconds);
 }
 
 function render(elapsedSeconds) {

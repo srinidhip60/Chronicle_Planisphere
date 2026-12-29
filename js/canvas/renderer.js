@@ -7,6 +7,7 @@ import {
   drawMarginalia,
 } from "./ornaments.js";
 import { drawCentralHub, drawStarWheelLayers } from "./starWheel.js";
+import { drawMirrorPanels } from "./mirrors.js";
 
 export class PlanisphereRenderer {
   constructor(canvas) {
@@ -70,6 +71,7 @@ export class PlanisphereRenderer {
 
     this.drawHorizonRing(layout);
     this.drawAlignmentIndex(layout, state);
+    drawMirrorPanels(ctx, layout, state);
     drawCentralHub(ctx, layout);
   }
 
