@@ -15,23 +15,30 @@ export function createInitialMirrors() {
     angle: 0,
     targetAngle: 0,
     isOn: false,
+    switchProgress: 0,
     pulse: 0,
   }));
 }
 
 function getMirrorPosition(layout, mirror) {
   const offset = layout.outerRadius * 0.94;
-  return {
-    x: layout.cx + mirror.dx * offset,
-    y: layout.cy + mirror.dy * offset,
-    radius: Math.max(18, layout.outerRadius * 0.115),
-  };
+  const x = layout.cx + mirror.dx * offset;
+  const y = layout.cy + mirror.dy * offset;
+  const radius = Math.max(18, layout.outerRadius * 0.115);
+
+  // Mechanical switch mounted alongside the mirror housing
+  const switchX = x + mirror.dx * (radius + 18);
+  const switchY = y;
+
+  return { x, y, radius, switchX, switchY };
 }
 
 export function getMirrorAtPoint(layout, mirrors, x, y) {
   for (const mirror of mirrors) {
     const pos = getMirrorPosition(layout, mirror);
-    if (Math.hypot(x - pos.x, y - pos.y) <= pos.radius + 10) {
+    const hitMirror = Math.hypot(x - pos.x, y - pos.y) <= pos.radius + 8;
+    const hitSwitch = Math.hypot(x - pos.switchX, y - pos.switchY) <= 18;
+    if (hitMirror || hitSwitch) {
       return mirror;
     }
   }
@@ -57,14 +64,23 @@ export function attachMirrorInput(canvas, renderer, state) {
 }
 
 export function updateMirrors(state, deltaSeconds) {
-  const ease = 1 - Math.exp(-12 * deltaSeconds);
+  const angleEase = 1 - Math.exp(-12 * deltaSeconds);
+  const switchEase = 1 - Math.exp(-16 * deltaSeconds);
 
   for (const mirror of state.mirrors) {
     const diff = mirror.targetAngle - mirror.angle;
     if (Math.abs(diff) > 0.0005) {
-      mirror.angle += diff * ease;
+      mirror.angle += diff * angleEase;
     } else {
       mirror.angle = mirror.targetAngle;
+    }
+
+    const switchTarget = mirror.isOn ? 1 : 0;
+    const sDiff = switchTarget - mirror.switchProgress;
+    if (Math.abs(sDiff) > 0.002) {
+      mirror.switchProgress += sDiff * switchEase;
+    } else {
+      mirror.switchProgress = switchTarget;
     }
 
     if (mirror.pulse > 0) {
@@ -128,16 +144,63 @@ export function drawMirrorPanels(ctx, layout, state) {
     ctx.stroke();
     ctx.restore();
 
-    // Small toggle switch indicator dot on the housing rim
-    const switchY = pos.y + (mirror.dy < 0 ? -pos.radius - 7 : pos.radius + 7);
+    // Degree readout below/above the housing
+    const labelY = pos.y + (mirror.dy < 0 ? -pos.radius - 8 : pos.radius + 8);
     const deg = Math.round(((mirror.targetAngle * 180) / Math.PI) % 360);
 
     ctx.font = `500 10px ${THEME.fontMono}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = THEME.parchmentSoft;
-    ctx.fillText(`${mirror.label} ${deg}°`, pos.x, switchY);
+    ctx.fillStyle = mirror.isOn ? THEME.goldBright : THEME.parchmentSoft;
+    ctx.fillText(`${mirror.label} ${deg}°`, pos.x, labelY);
+
+    // Connected mechanical toggle switch
+    drawMechanicalSwitch(ctx, pos, mirror);
 
     ctx.restore();
   }
+}
+
+function drawMechanicalSwitch(ctx, pos, mirror) {
+  const { switchX, switchY } = pos;
+  const p = mirror.switchProgress;
+
+  // Brass linkage rod from mirror housing to switch
+  ctx.beginPath();
+  ctx.moveTo(pos.x + mirror.dx * pos.radius, pos.y);
+  ctx.lineTo(switchX, switchY);
+  ctx.strokeStyle =
+    p > 0.5 ? "rgba(242, 213, 139, 0.72)" : "rgba(212, 175, 95, 0.32)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Switch track pill
+  const trackW = 14;
+  const trackH = 26;
+  ctx.save();
+  ctx.translate(switchX, switchY);
+
+  ctx.beginPath();
+  ctx.roundRect(-trackW / 2, -trackH / 2, trackW, trackH, 7);
+  ctx.fillStyle = "rgba(6, 11, 22, 0.92)";
+  ctx.fill();
+  ctx.strokeStyle = p > 0.5 ? THEME.goldBright : "rgba(212, 175, 95, 0.45)";
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Sliding brass knob (bottom = inactive, top = active)
+  const knobY = 6 - p * 12;
+  ctx.beginPath();
+  ctx.arc(0, knobY, 4.6, 0, Math.PI * 2);
+  ctx.fillStyle = p > 0.5 ? THEME.goldBright : THEME.goldAntique;
+  ctx.fill();
+
+  if (p > 0.2) {
+    ctx.beginPath();
+    ctx.arc(0, knobY, 7, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(242, 213, 139, ${p * 0.25})`;
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
