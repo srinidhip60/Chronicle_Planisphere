@@ -1,0 +1,55 @@
+:root {
+  /* Core Antique Planisphere Palette */
+  --navy-abyss: #060b16;
+  --navy-midnight: #0b1426;
+  --navy-deep: #111f38;
+  --navy-slate: #1c2f4f;
+
+  --gold-bright: #f2d58b;
+  --gold-celestial: #d4af5f;
+  --gold-antique: #a68238;
+  --gold-muted: rgba(212, 175, 95, 0.32);
+  --gold-hairline: rgba(212, 175, 95, 0.18);
+
+  --parchment: #efe5cf;
+  --parchment-muted: rgba(239, 229, 207, 0.68);
+  --ink-shadow: rgba(2, 5, 12, 0.72);
+
+  /* Typography */
+  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing & Shape */
+  --radius-sm: 4px;
+  --radius-pill: 999px;
+  --transition-fast: 180ms ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: radial-gradient(
+    circle at 50% 42%,
+    var(--navy-deep) 0%,
+    var(--navy-midnight) 52%,
+    var(--navy-abyss) 100%
+  );
+  color: var(--parchment);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--gold-celestial);
+  color: var(--navy-abyss);
+}
