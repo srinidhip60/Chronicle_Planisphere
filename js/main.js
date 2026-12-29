@@ -51,6 +51,14 @@ const victoryModal = document.getElementById("modal-victory");
 const retryBtn = document.getElementById("btn-retry");
 const playAgainBtn = document.getElementById("btn-play-again");
 const nextLevelBtn = document.getElementById("btn-next-level");
+const hintBtn = document.getElementById("btn-hint");
+
+function updateHintButton() {
+  if (!hintBtn) return;
+  hintBtn.textContent = `Hint (${state.hintsRemaining ?? 0})`;
+  hintBtn.disabled = (state.hintsRemaining ?? 0) <= 0;
+  hintBtn.style.opacity = hintBtn.disabled ? "0.45" : "1";
+}
 
 function updateInkHUD() {
   if (inkReadout) {
@@ -86,6 +94,7 @@ function loadLevel(index) {
   state.mirrors = createInitialMirrors(level.mirrorIds);
   state.inkMaxSeconds = level.inkMaxSeconds;
   state.inkRemaining = level.inkMaxSeconds;
+  state.hintsRemaining = level.hints ?? 2;
   state.isGameOver = false;
   state.portalProgress = 0;
   state.isLevelComplete = false;
@@ -100,8 +109,21 @@ function loadLevel(index) {
   gameOverModal?.classList.remove("is-open");
   victoryModal?.classList.remove("is-open");
   updateInkHUD();
+  updateHintButton();
   menu?.syncSettingsUI();
 }
+
+hintBtn?.addEventListener("click", () => {
+  if ((state.hintsRemaining ?? 0) <= 0) return;
+  state.hintsRemaining -= 1;
+  const level = LEVELS[state.levelIndex];
+  if (objectiveBanner && level) {
+    objectiveBanner.textContent =
+      level.hintText ||
+      "Hint: Align the star-wheel rings to match the dashed constellation guides.";
+  }
+  updateHintButton();
+});
 
 function resetGameState() {
   loadLevel(state.levelIndex);

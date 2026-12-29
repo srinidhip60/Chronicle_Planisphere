@@ -49,4 +49,22 @@ export const LEVELS = [
     objective:
       "Level III: Align all 3 zodiac rings to reveal Ursa & Orion, then toggle NW, NE & SE switches.",
   },
+  {
+    id: 4,
+    name: "Level IV — Grand Observatory",
+    activeLayerIds: ["outer", "middle", "inner"],
+    mirrorIds: ["NW", "NE", "SE", "SW"],
+    targetConstellations: ["cygnus", "cassiopeia", "orion"],
+    inkMaxSeconds: 85,
+    hints: 2,
+    initialRingAngles: {
+      outer: -Math.PI / 3,
+      middle: Math.PI / 4,
+      inner: -Math.PI / 3,
+    },
+    hintText:
+      "Hint: Cygnus is (2,1,1), Cassiopeia is (4,2,2), Orion is (6,3,3). Activate all 4 switches.",
+    objective:
+      "Level IV: Discover Cygnus, Cassiopeia & Orion, then toggle all 4 mirror switches.",
+  },
 ];
