@@ -35,11 +35,13 @@ export function createPlanisphereTexture(size = 256) {
  * Draws a subtle illuminated manuscript border and corner rosettes framing
  * the centered game area without distracting from the puzzle board.
  */
-export function drawManuscriptBorder(ctx, layout) {
+export function drawManuscriptBorder(ctx, layout, inkRatio = 1) {
   const { frameLeft, frameTop, frameSize } = layout;
   const inset = 8;
+  const alphaScale = Math.max(0, Math.min(1, inkRatio));
 
   ctx.save();
+  ctx.globalAlpha = alphaScale;
 
   // Outer hairline border
   ctx.strokeStyle = "rgba(212, 175, 95, 0.24)";
@@ -88,11 +90,13 @@ export function drawManuscriptBorder(ctx, layout) {
  * Draws delicate antique marginalia (lunar phases, compass needles, and tiny
  * celestial flourishes) in the outer margins when screen space allows.
  */
-export function drawMarginalia(ctx, layout) {
+export function drawMarginalia(ctx, layout, inkRatio = 1) {
   const { width, height, cx, cy, outerRadius, frameLeft, frameSize } = layout;
   const sideSpace = frameLeft;
+  const alphaScale = Math.max(0, Math.min(1, inkRatio));
 
   ctx.save();
+  ctx.globalAlpha = alphaScale;
   ctx.strokeStyle = "rgba(212, 175, 95, 0.22)";
   ctx.fillStyle = "rgba(242, 213, 139, 0.26)";
   ctx.lineWidth = 0.9;

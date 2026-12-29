@@ -40,14 +40,30 @@ const state = {
     inner: 0,
   },
   mirrors: createInitialMirrors(),
+  inkMaxSeconds: 120,
+  inkRemaining: 120,
+  isGameOver: false,
 };
 
-attachStarWheelInput(canvas, renderer, state);
-attachMirrorInput(canvas, renderer, state);
+const inkReadout = document.getElementById("ink-readout");
+const inkBarFill = document.getElementById("ink-bar-fill");
+const gameOverModal = document.getElementById("modal-gameover");
+const retryBtn = document.getElementById("btn-retry");
 
-let menu = null;
+function updateInkHUD() {
+  if (inkReadout) {
+    const secs = Math.max(0, Math.ceil(state.inkRemaining));
+    const m = String(Math.floor(secs / 60)).padStart(2, "0");
+    const s = String(secs % 60).padStart(2, "0");
+    inkReadout.textContent = `${m}:${s}`;
+  }
+  if (inkBarFill) {
+    const pct = Math.max(0, (state.inkRemaining / state.inkMaxSeconds) * 100);
+    inkBarFill.style.width = `${pct}%`;
+  }
+}
 
-const controls = bindControls(state, () => {
+function resetGameState() {
   state.isPlaying = true;
   state.showConstellations = true;
   state.showGrid = true;
@@ -64,8 +80,21 @@ const controls = bindControls(state, () => {
   state.snapFlash.inner = 0;
   state.rotationDirection = null;
   state.mirrors = createInitialMirrors();
+  state.inkRemaining = state.inkMaxSeconds;
+  state.isGameOver = false;
+  gameOverModal?.classList.remove("is-open");
+  updateInkHUD();
   menu?.syncSettingsUI();
-});
+}
+
+retryBtn?.addEventListener("click", resetGameState);
+
+attachStarWheelInput(canvas, renderer, state);
+attachMirrorInput(canvas, renderer, state);
+
+let menu = null;
+
+const controls = bindControls(state, resetGameState);
 
 menu = initMenu(state, {
   onPlay: () => {
@@ -86,11 +115,20 @@ handleResize();
 let lastTimestamp = performance.now();
 
 function update(deltaSeconds) {
-  if (state.isPlaying) {
+  if (state.isPlaying && !state.isGameOver) {
     state.rotation +=
       PLANISPHERE_DEFAULTS.baseRotationSpeed *
       state.speedMultiplier *
       deltaSeconds;
+  }
+
+  if (document.body.dataset.view === "playing" && !state.isGameOver) {
+    state.inkRemaining = Math.max(0, state.inkRemaining - deltaSeconds);
+    if (state.inkRemaining <= 0) {
+      state.isGameOver = true;
+      gameOverModal?.classList.add("is-open");
+    }
+    updateInkHUD();
   }
 
   updateStarWheel(state, deltaSeconds);

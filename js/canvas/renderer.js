@@ -73,9 +73,13 @@ export class PlanisphereRenderer {
     const { ctx, layout } = this;
     ctx.clearRect(0, 0, layout.width, layout.height);
 
+    const inkRatio = state.inkMaxSeconds
+      ? Math.max(0, state.inkRemaining / state.inkMaxSeconds)
+      : 1;
+
     this.drawBackground(layout);
-    drawManuscriptBorder(ctx, layout);
-    drawMarginalia(ctx, layout);
+    drawManuscriptBorder(ctx, layout, inkRatio);
+    drawMarginalia(ctx, layout, inkRatio);
     this.drawGameAreaFrame(layout);
     this.drawSkyDisc(layout);
     this.drawOuterBezel(layout);
