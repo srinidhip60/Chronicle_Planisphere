@@ -1,5 +1,6 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
 import { LEVELS } from "./data/levels.js";
+import { loadProgress, markLevelComplete } from "./data/progress.js";
 import { sound } from "./audio/sound.js";
 import { ParticleSystem } from "./canvas/particles.js";
 import {
@@ -117,8 +118,12 @@ function updateInkHUD() {
   }
 }
 
+let progress = loadProgress();
+
 function loadLevel(index) {
-  const safeIndex = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length;
+  const maxUnlockedIndex = Math.min(LEVELS.length - 1, progress.unlockedUpTo - 1);
+  const clampedIndex = Math.max(0, Math.min(index, maxUnlockedIndex));
+  const safeIndex = clampedIndex;
   const level = LEVELS[safeIndex];
 
   state.levelIndex = safeIndex;
@@ -260,6 +265,7 @@ function update(deltaSeconds) {
     state.portalProgress >= 0.96
   ) {
     state.isLevelComplete = true;
+    progress = markLevelComplete(LEVELS[state.levelIndex].id, LEVELS.length);
     sound.playPortalOpen();
     particles.burst(renderer.layout.cx, renderer.layout.cy, 36);
     victoryModal?.classList.add("is-open");
