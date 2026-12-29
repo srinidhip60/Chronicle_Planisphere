@@ -34,4 +34,19 @@ export const LEVELS = [
     objective:
       "Level II: Align both rings for Cygnus, then toggle NE and SW mirror switches.",
   },
+  {
+    id: 3,
+    name: "Level III — Zodiac Vault",
+    activeLayerIds: ["outer", "middle", "inner"],
+    mirrorIds: ["NW", "NE", "SE"],
+    targetConstellations: ["ursa", "orion"],
+    inkMaxSeconds: 105,
+    initialRingAngles: {
+      outer: Math.PI / 2,
+      middle: -Math.PI / 2,
+      inner: Math.PI / 3,
+    },
+    objective:
+      "Level III: Align all 3 zodiac rings to reveal Ursa & Orion, then toggle NW, NE & SE switches.",
+  },
 ];

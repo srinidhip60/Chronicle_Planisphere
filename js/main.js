@@ -70,7 +70,9 @@ function loadLevel(index) {
   const level = LEVELS[safeIndex];
 
   state.levelIndex = safeIndex;
-  state.targetConstellation = level.targetConstellation;
+  state.targetConstellation = level.targetConstellation || null;
+  state.targetConstellations = level.targetConstellations || null;
+  state.discoveredConstellations = new Set();
   state.activeLayerIds = [...level.activeLayerIds];
   state.isPlaying = true;
   state.showConstellations = true;
@@ -159,9 +161,21 @@ function update(deltaSeconds) {
   updateMirrors(state, deltaSeconds);
   updateConstellationAlignments(state, deltaSeconds);
 
-  // Portal opens when the current level's constellation is aligned and all its mirrors are active
-  const targetAligned =
-    (state.constellationReveal?.[state.targetConstellation] || 0) > 0.75;
+  // Track multiple constellation discoveries when configured
+  if (state.targetConstellations) {
+    for (const id of state.targetConstellations) {
+      if ((state.constellationReveal?.[id] || 0) > 0.75) {
+        state.discoveredConstellations?.add(id);
+      }
+    }
+  }
+
+  // Portal opens when target constellation(s) are aligned/discovered and all mirrors are active
+  const targetAligned = state.targetConstellations
+    ? state.targetConstellations.every((id) =>
+        state.discoveredConstellations?.has(id)
+      )
+    : (state.constellationReveal?.[state.targetConstellation] || 0) > 0.75;
   const allMirrorsOn = state.mirrors.every((m) => m.isOn);
   const portalGoal = targetAligned && allMirrorsOn ? 1 : 0;
   state.portalProgress +=
