@@ -6,8 +6,41 @@ import {
   drawManuscriptBorder,
   drawMarginalia,
 } from "./ornaments.js";
-import { drawCentralHub, drawStarWheelLayers } from "./starWheel.js";
+import { drawCentralHub, drawStarWheelLayers, STAR_WHEEL_LAYERS } from "./starWheel.js";
 import { drawMirrorPanels } from "./mirrors.js";
+
+function normalizeAngle(angle) {
+  const full = Math.PI * 2;
+  return ((angle % full) + full) % full;
+}
+
+export function updateConstellationAlignments(state, deltaSeconds) {
+  if (!state.constellationReveal) {
+    state.constellationReveal = {};
+  }
+
+  for (const constellation of CONSTELLATIONS) {
+    let aligned = true;
+    for (const layer of STAR_WHEEL_LAYERS) {
+      const targetStep = constellation.targetSteps[layer.id];
+      const stepSize = (Math.PI * 2) / layer.symbols.length;
+      const targetAngle = normalizeAngle(targetStep * stepSize);
+      const currentAngle = normalizeAngle(state.ringAngles[layer.id] || 0);
+      let diff = Math.abs(currentAngle - targetAngle);
+      diff = Math.min(diff, Math.PI * 2 - diff);
+      if (diff > 0.14) {
+        aligned = false;
+        break;
+      }
+    }
+
+    const prev = state.constellationReveal[constellation.id] || 0;
+    const goal = aligned ? 1 : 0;
+    const rate = aligned ? 2.4 : 1.6;
+    state.constellationReveal[constellation.id] =
+      prev + (goal - prev) * Math.min(1, deltaSeconds * rate);
+  }
+}
 
 export class PlanisphereRenderer {
   constructor(canvas) {
@@ -64,7 +97,7 @@ export class PlanisphereRenderer {
     this.drawStars(layout.innerRadius, elapsedSeconds);
 
     if (state.showConstellations) {
-      this.drawConstellations(layout.innerRadius);
+      this.drawConstellations(layout.innerRadius, state);
     }
 
     ctx.restore();
@@ -301,7 +334,7 @@ export class PlanisphereRenderer {
     }
   }
 
-  drawConstellations(radius) {
+  drawConstellations(radius, state) {
     const { ctx } = this;
 
     ctx.font = `400 ${Math.max(9, Math.round(radius * 0.042))}px ${THEME.fontDisplay}`;
@@ -309,11 +342,13 @@ export class PlanisphereRenderer {
     ctx.textBaseline = "middle";
 
     for (const constellation of CONSTELLATIONS) {
+      const reveal = state.constellationReveal?.[constellation.id] ?? 0;
       const points = constellation.stars.map(({ r, a }) => ({
         x: Math.cos(a) * r * radius,
         y: Math.sin(a) * r * radius,
       }));
 
+      ctx.save();
       ctx.beginPath();
       for (const [startIdx, endIdx] of constellation.edges) {
         const p1 = points[startIdx];
@@ -321,27 +356,49 @@ export class PlanisphereRenderer {
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
       }
-      ctx.strokeStyle = THEME.goldConstellation;
-      ctx.lineWidth = 1;
+
+      if (reveal > 0.05) {
+        ctx.strokeStyle = `rgba(242, 213, 139, ${0.35 + reveal * 0.6})`;
+        ctx.lineWidth = 1 + reveal * 1.1;
+        ctx.shadowColor = "rgba(242, 213, 139, 0.8)";
+        ctx.shadowBlur = reveal * 10;
+      } else {
+        ctx.strokeStyle = "rgba(212, 175, 95, 0.24)";
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 0.85;
+      }
       ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
 
       let sumX = 0;
       let sumY = 0;
       for (const p of points) {
         sumX += p.x;
         sumY += p.y;
+        if (reveal > 0.1) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5 + reveal * 3, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(242, 213, 139, ${reveal * 0.22})`;
+          ctx.fill();
+        }
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.7, 0, Math.PI * 2);
-        ctx.fillStyle = THEME.goldBright;
+        ctx.arc(p.x, p.y, 2.3 + reveal * 1.2, 0, Math.PI * 2);
+        ctx.fillStyle =
+          reveal > 0.1 ? THEME.goldBright : "rgba(239, 229, 207, 0.55)";
         ctx.fill();
       }
 
-      ctx.fillStyle = THEME.parchmentSoft;
+      ctx.fillStyle =
+        reveal > 0.15
+          ? `rgba(242, 213, 139, ${0.65 + reveal * 0.35})`
+          : "rgba(239, 229, 207, 0.42)";
       ctx.fillText(
         constellation.name,
         sumX / points.length,
-        sumY / points.length - 12
+        sumY / points.length - 13
       );
+      ctx.restore();
     }
   }
 

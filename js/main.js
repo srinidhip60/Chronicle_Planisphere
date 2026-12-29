@@ -1,5 +1,8 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
-import { PlanisphereRenderer } from "./canvas/renderer.js";
+import {
+  PlanisphereRenderer,
+  updateConstellationAlignments,
+} from "./canvas/renderer.js";
 import { attachStarWheelInput, updateStarWheel } from "./canvas/starWheel.js";
 import {
   attachMirrorInput,
@@ -92,6 +95,7 @@ function update(deltaSeconds) {
 
   updateStarWheel(state, deltaSeconds);
   updateMirrors(state, deltaSeconds);
+  updateConstellationAlignments(state, deltaSeconds);
 }
 
 function render(elapsedSeconds) {
