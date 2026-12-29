@@ -45,6 +45,9 @@ const state = {
 
 const inkReadout = document.getElementById("ink-readout");
 const inkBarFill = document.getElementById("ink-bar-fill");
+const levelReadout = document.getElementById("level-readout");
+const constellationReadout = document.getElementById("constellation-readout");
+const portalReadout = document.getElementById("portal-readout");
 const objectiveBanner = document.getElementById("objective-banner");
 const gameOverModal = document.getElementById("modal-gameover");
 const victoryModal = document.getElementById("modal-victory");
@@ -52,6 +55,43 @@ const retryBtn = document.getElementById("btn-retry");
 const playAgainBtn = document.getElementById("btn-play-again");
 const nextLevelBtn = document.getElementById("btn-next-level");
 const hintBtn = document.getElementById("btn-hint");
+const soundBtn = document.getElementById("btn-sound");
+
+const ROMAN_LEVELS = ["I", "II", "III", "IV", "V"];
+let soundEnabled = true;
+
+soundBtn?.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.classList.toggle("is-active", soundEnabled);
+  soundBtn.textContent = soundEnabled ? "Sound On" : "Sound Off";
+});
+
+function updateHUD() {
+  if (levelReadout) {
+    levelReadout.textContent = `${ROMAN_LEVELS[state.levelIndex] || state.levelIndex + 1} / ${ROMAN_LEVELS[LEVELS.length - 1] || LEVELS.length}`;
+  }
+  if (constellationReadout) {
+    const required = state.targetConstellations || [state.targetConstellation];
+    const done = state.targetConstellations
+      ? required.filter((id) => state.discoveredConstellations?.has(id)).length
+      : (state.constellationReveal?.[state.targetConstellation] || 0) > 0.75
+        ? 1
+        : 0;
+    constellationReadout.textContent = `${done} / ${required.length}`;
+  }
+  if (portalReadout) {
+    if (state.isLevelComplete || state.portalProgress >= 0.96) {
+      portalReadout.textContent = "Awakened";
+      portalReadout.style.color = "#f2d58b";
+    } else if (state.portalProgress > 0.05) {
+      portalReadout.textContent = "Opening…";
+      portalReadout.style.color = "#d4af5f";
+    } else {
+      portalReadout.textContent = "Sealed";
+      portalReadout.style.color = "";
+    }
+  }
+}
 
 function updateHintButton() {
   if (!hintBtn) return;
@@ -110,6 +150,7 @@ function loadLevel(index) {
   victoryModal?.classList.remove("is-open");
   updateInkHUD();
   updateHintButton();
+  updateHUD();
   menu?.syncSettingsUI();
 }
 
@@ -217,6 +258,7 @@ function update(deltaSeconds) {
 function render(elapsedSeconds) {
   renderer.render(state, elapsedSeconds);
   controls.updateSidereal(state.rotation);
+  updateHUD();
 }
 
 function gameLoop(timestamp) {

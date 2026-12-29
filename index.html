@@ -26,15 +26,23 @@
       </div>
       <div class="header-actions">
         <div class="header-meta" aria-live="polite">
+          <span class="meta-label">Level</span>
+          <span id="level-readout" class="meta-value">I / V</span>
+        </div>
+        <div class="header-meta" aria-live="polite">
+          <span class="meta-label">Constellations</span>
+          <span id="constellation-readout" class="meta-value">0 / 1</span>
+        </div>
+        <div class="header-meta" aria-live="polite">
+          <span class="meta-label">Portal</span>
+          <span id="portal-readout" class="meta-value">Sealed</span>
+        </div>
+        <div class="header-meta" aria-live="polite">
           <span class="meta-label">Marginalia Ink</span>
-          <span id="ink-readout" class="meta-value">02:00</span>
+          <span id="ink-readout" class="meta-value">03:00</span>
           <span class="ink-bar" aria-hidden="true">
             <span id="ink-bar-fill" class="ink-bar-fill"></span>
           </span>
-        </div>
-        <div class="header-meta" aria-live="polite">
-          <span class="meta-label">Local Sidereal</span>
-          <span id="sidereal-readout" class="meta-value">00h 00m</span>
         </div>
         <button id="btn-open-menu" class="control-btn control-btn--subtle" type="button">
           Menu
@@ -72,11 +80,14 @@
           value="1"
         />
       </label>
+      <button id="btn-sound" class="control-btn is-active" type="button">
+        Sound On
+      </button>
       <button id="btn-hint" class="control-btn" type="button">
         Hint (2)
       </button>
       <button id="reset-view" class="control-btn control-btn--subtle" type="button">
-        Reset
+        Restart
       </button>
     </footer>
   </div>
