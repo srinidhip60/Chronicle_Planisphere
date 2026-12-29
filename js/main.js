@@ -1,4 +1,5 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
+import { LEVELS } from "./data/levels.js";
 import {
   PlanisphereRenderer,
   updateConstellationAlignments,
@@ -16,6 +17,8 @@ const canvas = document.getElementById("planisphere-canvas");
 const renderer = new PlanisphereRenderer(canvas);
 
 const state = {
+  levelIndex: 0,
+  targetConstellation: LEVELS[0].targetConstellation,
   isPlaying: true,
   showConstellations: true,
   showGrid: true,
@@ -24,25 +27,17 @@ const state = {
   hoveredRing: null,
   activeRing: null,
   rotationDirection: null,
-  activeLayerIds: ["outer"],
-  ringAngles: {
-    outer: Math.PI / 6, // Start slightly off-target so the player rotates to align
-    middle: 0,
-    inner: 0,
-  },
-  targetRingAngles: {
-    outer: Math.PI / 6,
-    middle: 0,
-    inner: 0,
-  },
+  activeLayerIds: [...LEVELS[0].activeLayerIds],
+  ringAngles: { ...LEVELS[0].initialRingAngles },
+  targetRingAngles: { ...LEVELS[0].initialRingAngles },
   snapFlash: {
     outer: 0,
     middle: 0,
     inner: 0,
   },
-  mirrors: createInitialMirrors(["NE"]),
-  inkMaxSeconds: 180,
-  inkRemaining: 180,
+  mirrors: createInitialMirrors(LEVELS[0].mirrorIds),
+  inkMaxSeconds: LEVELS[0].inkMaxSeconds,
+  inkRemaining: LEVELS[0].inkMaxSeconds,
   isGameOver: false,
   portalProgress: 0,
   isLevelComplete: false,
@@ -50,10 +45,12 @@ const state = {
 
 const inkReadout = document.getElementById("ink-readout");
 const inkBarFill = document.getElementById("ink-bar-fill");
+const objectiveBanner = document.getElementById("objective-banner");
 const gameOverModal = document.getElementById("modal-gameover");
 const victoryModal = document.getElementById("modal-victory");
 const retryBtn = document.getElementById("btn-retry");
 const playAgainBtn = document.getElementById("btn-play-again");
+const nextLevelBtn = document.getElementById("btn-next-level");
 
 function updateInkHUD() {
   if (inkReadout) {
@@ -68,35 +65,49 @@ function updateInkHUD() {
   }
 }
 
-function resetGameState() {
+function loadLevel(index) {
+  const safeIndex = ((index % LEVELS.length) + LEVELS.length) % LEVELS.length;
+  const level = LEVELS[safeIndex];
+
+  state.levelIndex = safeIndex;
+  state.targetConstellation = level.targetConstellation;
+  state.activeLayerIds = [...level.activeLayerIds];
   state.isPlaying = true;
   state.showConstellations = true;
   state.showGrid = true;
   state.speedMultiplier = 1;
   state.rotation = 0;
-  state.ringAngles.outer = Math.PI / 6;
-  state.ringAngles.middle = 0;
-  state.ringAngles.inner = 0;
-  state.targetRingAngles.outer = Math.PI / 6;
-  state.targetRingAngles.middle = 0;
-  state.targetRingAngles.inner = 0;
-  state.snapFlash.outer = 0;
-  state.snapFlash.middle = 0;
-  state.snapFlash.inner = 0;
+  state.ringAngles = { ...level.initialRingAngles };
+  state.targetRingAngles = { ...level.initialRingAngles };
+  state.snapFlash = { outer: 0, middle: 0, inner: 0 };
   state.rotationDirection = null;
-  state.mirrors = createInitialMirrors(["NE"]);
-  state.inkRemaining = state.inkMaxSeconds;
+  state.mirrors = createInitialMirrors(level.mirrorIds);
+  state.inkMaxSeconds = level.inkMaxSeconds;
+  state.inkRemaining = level.inkMaxSeconds;
   state.isGameOver = false;
   state.portalProgress = 0;
   state.isLevelComplete = false;
+
+  if (objectiveBanner) {
+    objectiveBanner.textContent = level.objective;
+  }
+  if (nextLevelBtn) {
+    nextLevelBtn.style.display = safeIndex < LEVELS.length - 1 ? "" : "none";
+  }
+
   gameOverModal?.classList.remove("is-open");
   victoryModal?.classList.remove("is-open");
   updateInkHUD();
   menu?.syncSettingsUI();
 }
 
+function resetGameState() {
+  loadLevel(state.levelIndex);
+}
+
 retryBtn?.addEventListener("click", resetGameState);
 playAgainBtn?.addEventListener("click", resetGameState);
+nextLevelBtn?.addEventListener("click", () => loadLevel(state.levelIndex + 1));
 
 attachStarWheelInput(canvas, renderer, state);
 attachMirrorInput(canvas, renderer, state);
@@ -148,10 +159,11 @@ function update(deltaSeconds) {
   updateMirrors(state, deltaSeconds);
   updateConstellationAlignments(state, deltaSeconds);
 
-  // Level I Portal opens when Ursa is aligned and the NE mirror switch is active
-  const ursaAligned = (state.constellationReveal?.ursa || 0) > 0.75;
+  // Portal opens when the current level's constellation is aligned and all its mirrors are active
+  const targetAligned =
+    (state.constellationReveal?.[state.targetConstellation] || 0) > 0.75;
   const allMirrorsOn = state.mirrors.every((m) => m.isOn);
-  const portalGoal = ursaAligned && allMirrorsOn ? 1 : 0;
+  const portalGoal = targetAligned && allMirrorsOn ? 1 : 0;
   state.portalProgress +=
     (portalGoal - state.portalProgress) * Math.min(1, deltaSeconds * 1.8);
 
