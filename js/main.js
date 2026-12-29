@@ -43,12 +43,16 @@ const state = {
   inkMaxSeconds: 120,
   inkRemaining: 120,
   isGameOver: false,
+  portalProgress: 0,
+  isLevelComplete: false,
 };
 
 const inkReadout = document.getElementById("ink-readout");
 const inkBarFill = document.getElementById("ink-bar-fill");
 const gameOverModal = document.getElementById("modal-gameover");
+const victoryModal = document.getElementById("modal-victory");
 const retryBtn = document.getElementById("btn-retry");
+const playAgainBtn = document.getElementById("btn-play-again");
 
 function updateInkHUD() {
   if (inkReadout) {
@@ -82,12 +86,16 @@ function resetGameState() {
   state.mirrors = createInitialMirrors();
   state.inkRemaining = state.inkMaxSeconds;
   state.isGameOver = false;
+  state.portalProgress = 0;
+  state.isLevelComplete = false;
   gameOverModal?.classList.remove("is-open");
+  victoryModal?.classList.remove("is-open");
   updateInkHUD();
   menu?.syncSettingsUI();
 }
 
 retryBtn?.addEventListener("click", resetGameState);
+playAgainBtn?.addEventListener("click", resetGameState);
 
 attachStarWheelInput(canvas, renderer, state);
 attachMirrorInput(canvas, renderer, state);
@@ -122,7 +130,11 @@ function update(deltaSeconds) {
       deltaSeconds;
   }
 
-  if (document.body.dataset.view === "playing" && !state.isGameOver) {
+  if (
+    document.body.dataset.view === "playing" &&
+    !state.isGameOver &&
+    !state.isLevelComplete
+  ) {
     state.inkRemaining = Math.max(0, state.inkRemaining - deltaSeconds);
     if (state.inkRemaining <= 0) {
       state.isGameOver = true;
@@ -134,6 +146,23 @@ function update(deltaSeconds) {
   updateStarWheel(state, deltaSeconds);
   updateMirrors(state, deltaSeconds);
   updateConstellationAlignments(state, deltaSeconds);
+
+  // Portal opens when Cygnus is aligned and all 4 corner mirrors are active
+  const cygnusAligned = (state.constellationReveal?.cygnus || 0) > 0.75;
+  const allMirrorsOn = state.mirrors.every((m) => m.isOn);
+  const portalGoal = cygnusAligned && allMirrorsOn ? 1 : 0;
+  state.portalProgress +=
+    (portalGoal - state.portalProgress) * Math.min(1, deltaSeconds * 1.8);
+
+  if (
+    document.body.dataset.view === "playing" &&
+    !state.isLevelComplete &&
+    !state.isGameOver &&
+    state.portalProgress >= 0.96
+  ) {
+    state.isLevelComplete = true;
+    victoryModal?.classList.add("is-open");
+  }
 }
 
 function render(elapsedSeconds) {

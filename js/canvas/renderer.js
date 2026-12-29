@@ -109,6 +109,7 @@ export class PlanisphereRenderer {
     this.drawHorizonRing(layout);
     this.drawAlignmentIndex(layout, state);
     drawMirrorPanels(ctx, layout, state);
+    this.drawCelestialPortal(layout, state, elapsedSeconds);
     drawCentralHub(ctx, layout);
   }
 
@@ -449,6 +450,46 @@ export class PlanisphereRenderer {
       ctx.fillText(label, cx, cy + outerRadius + 16);
     }
 
+    ctx.restore();
+  }
+
+  drawCelestialPortal(layout, state, elapsedSeconds) {
+    const progress = state.portalProgress || 0;
+    if (progress <= 0.005) return;
+
+    const { ctx } = this;
+    const { cx, cy, innerRadius } = layout;
+    const maxR = innerRadius * 0.42 * progress;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Expanding luminous golden vortex glow
+    const vortex = ctx.createRadialGradient(0, 0, maxR * 0.05, 0, 0, maxR);
+    vortex.addColorStop(0, `rgba(255, 246, 206, ${0.85 * progress})`);
+    vortex.addColorStop(0.45, `rgba(242, 213, 139, ${0.42 * progress})`);
+    vortex.addColorStop(0.78, `rgba(110, 168, 254, ${0.24 * progress})`);
+    vortex.addColorStop(1, "rgba(6, 11, 22, 0)");
+
+    ctx.beginPath();
+    ctx.arc(0, 0, maxR, 0, Math.PI * 2);
+    ctx.fillStyle = vortex;
+    ctx.fill();
+
+    // Rotating dashed portal aperture rings
+    for (let i = 0; i < 2; i += 1) {
+      ctx.save();
+      ctx.rotate(elapsedSeconds * (i === 0 ? 1.4 : -0.9));
+      ctx.beginPath();
+      ctx.arc(0, 0, maxR * (0.58 + i * 0.24), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(242, 213, 139, ${0.75 * progress})`;
+      ctx.lineWidth = i === 0 ? 2 : 1.25;
+      ctx.setLineDash([10, 8]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.setLineDash([]);
     ctx.restore();
   }
 
