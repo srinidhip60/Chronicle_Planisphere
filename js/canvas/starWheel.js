@@ -1,4 +1,5 @@
 import { THEME } from "../config.js";
+import { sound } from "../audio/sound.js";
 
 /**
  * Multi-layer star-wheel definitions. Each ring rotates independently and
@@ -115,6 +116,7 @@ export function attachStarWheelInput(canvas, renderer, state) {
       state.targetRingAngles[ringId] =
         Math.round(state.ringAngles[ringId] / step) * step;
       state.snapFlash[ringId] = 1;
+      sound.playWheelSnap();
     }
 
     state.activeRing = null;

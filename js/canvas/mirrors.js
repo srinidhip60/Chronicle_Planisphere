@@ -1,4 +1,5 @@
 import { THEME } from "../config.js";
+import { sound } from "../audio/sound.js";
 
 const STEP_RADIANS = Math.PI / 4; // Exact 45-degree rotation per toggle
 
@@ -63,6 +64,7 @@ export function attachMirrorInput(canvas, renderer, state) {
     mirror.isOn = !mirror.isOn;
     mirror.targetAngle += STEP_RADIANS;
     mirror.pulse = 1;
+    sound.playSwitchToggle();
   });
 }
 

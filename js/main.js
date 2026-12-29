@@ -1,5 +1,7 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
 import { LEVELS } from "./data/levels.js";
+import { sound } from "./audio/sound.js";
+import { ParticleSystem } from "./canvas/particles.js";
 import {
   PlanisphereRenderer,
   updateConstellationAlignments,
@@ -15,6 +17,7 @@ import { initMenu } from "./ui/menu.js";
 
 const canvas = document.getElementById("planisphere-canvas");
 const renderer = new PlanisphereRenderer(canvas);
+const particles = new ParticleSystem();
 
 const state = {
   levelIndex: 0,
@@ -62,6 +65,7 @@ let soundEnabled = true;
 
 soundBtn?.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
+  sound.setMuted(!soundEnabled);
   soundBtn.classList.toggle("is-active", soundEnabled);
   soundBtn.textContent = soundEnabled ? "Sound On" : "Sound Off";
 });
@@ -183,6 +187,7 @@ const controls = bindControls(state, resetGameState);
 
 menu = initMenu(state, {
   onPlay: () => {
+    sound.startAmbience();
     renderer.resize();
   },
   onSettingsChange: () => {
@@ -228,7 +233,11 @@ function update(deltaSeconds) {
   if (state.targetConstellations) {
     for (const id of state.targetConstellations) {
       if ((state.constellationReveal?.[id] || 0) > 0.75) {
-        state.discoveredConstellations?.add(id);
+        if (!state.discoveredConstellations?.has(id)) {
+          state.discoveredConstellations?.add(id);
+          sound.playConstellationReveal();
+          particles.burst(renderer.layout.cx, renderer.layout.cy, 22);
+        }
       }
     }
   }
@@ -251,12 +260,17 @@ function update(deltaSeconds) {
     state.portalProgress >= 0.96
   ) {
     state.isLevelComplete = true;
+    sound.playPortalOpen();
+    particles.burst(renderer.layout.cx, renderer.layout.cy, 36);
     victoryModal?.classList.add("is-open");
   }
+
+  particles.update(deltaSeconds);
 }
 
 function render(elapsedSeconds) {
   renderer.render(state, elapsedSeconds);
+  particles.draw(renderer.ctx);
   controls.updateSidereal(state.rotation);
   updateHUD();
 }
