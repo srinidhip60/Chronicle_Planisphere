@@ -5,6 +5,13 @@
 export class ParticleSystem {
   constructor() {
     this.particles = [];
+    this.ambient = Array.from({ length: 28 }, (_, i) => ({
+      nx: ((i * 73) % 100) / 100,
+      ny: ((i * 41) % 100) / 100,
+      phase: i * 0.7,
+      speed: 0.008 + (i % 5) * 0.003,
+      radius: 0.9 + (i % 3) * 0.55,
+    }));
   }
 
   burst(x, y, count = 18, color = "#f2d58b") {
@@ -25,6 +32,14 @@ export class ParticleSystem {
   }
 
   update(deltaSeconds) {
+    for (const m of this.ambient) {
+      m.ny -= m.speed * deltaSeconds;
+      m.phase += deltaSeconds * 1.1;
+      if (m.ny < -0.02) {
+        m.ny = 1.02;
+      }
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i -= 1) {
       const p = this.particles[i];
       p.life += deltaSeconds;
@@ -40,7 +55,19 @@ export class ParticleSystem {
   }
 
   draw(ctx) {
+    const w = ctx.canvas.clientWidth || ctx.canvas.width;
+    const h = ctx.canvas.clientHeight || ctx.canvas.height;
+
     ctx.save();
+    for (const m of this.ambient) {
+      const alpha = 0.14 + 0.12 * Math.sin(m.phase);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#f2d58b";
+      ctx.beginPath();
+      ctx.arc(m.nx * w, m.ny * h, m.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     for (const p of this.particles) {
       const alpha = Math.max(0, 1 - p.life / p.maxLife);
       ctx.globalAlpha = alpha;
