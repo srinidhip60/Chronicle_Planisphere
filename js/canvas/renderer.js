@@ -6,6 +6,7 @@ import {
   drawManuscriptBorder,
   drawMarginalia,
 } from "./ornaments.js";
+import { drawCentralHub, drawStarWheelLayers } from "./starWheel.js";
 
 export class PlanisphereRenderer {
   constructor(canvas) {
@@ -58,7 +59,7 @@ export class PlanisphereRenderer {
       this.drawGraticule(layout.innerRadius);
     }
 
-    this.drawPuzzleRings(layout.puzzleRings);
+    drawStarWheelLayers(ctx, layout, state);
     this.drawStars(layout.innerRadius, elapsedSeconds);
 
     if (state.showConstellations) {
@@ -68,7 +69,7 @@ export class PlanisphereRenderer {
     ctx.restore();
 
     this.drawHorizonRing(layout);
-    this.drawPolePivot(layout);
+    drawCentralHub(ctx, layout);
   }
 
   drawBackground(layout) {

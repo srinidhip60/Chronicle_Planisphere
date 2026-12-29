@@ -1,5 +1,6 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
 import { PlanisphereRenderer } from "./canvas/renderer.js";
+import { attachStarWheelInput } from "./canvas/starWheel.js";
 import { bindControls } from "./ui/controls.js";
 import { initMenu } from "./ui/menu.js";
 
@@ -12,7 +13,16 @@ const state = {
   showGrid: true,
   speedMultiplier: 1,
   rotation: 0,
+  hoveredRing: null,
+  activeRing: null,
+  ringAngles: {
+    outer: 0,
+    middle: 0,
+    inner: 0,
+  },
 };
+
+attachStarWheelInput(canvas, renderer, state);
 
 let menu = null;
 
@@ -22,6 +32,9 @@ const controls = bindControls(state, () => {
   state.showGrid = true;
   state.speedMultiplier = 1;
   state.rotation = 0;
+  state.ringAngles.outer = 0;
+  state.ringAngles.middle = 0;
+  state.ringAngles.inner = 0;
   menu?.syncSettingsUI();
 });
 
