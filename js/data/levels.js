@@ -67,4 +67,22 @@ export const LEVELS = [
     objective:
       "Level IV: Discover Cygnus, Cassiopeia & Orion, then toggle all 4 mirror switches.",
   },
+  {
+    id: 5,
+    name: "Level V — Grand Celestial Portal",
+    activeLayerIds: ["outer", "middle", "inner"],
+    mirrorIds: ["NW", "NE", "SE", "SW"],
+    targetConstellations: ["ursa", "cygnus", "cassiopeia", "orion"],
+    inkMaxSeconds: 75,
+    hints: 1,
+    initialRingAngles: {
+      outer: Math.PI,
+      middle: -Math.PI * 0.75,
+      inner: Math.PI * 0.66,
+    },
+    hintText:
+      "Final Hint: Ursa (0,0,0), Cygnus (2,1,1), Cassiopeia (4,2,2), Orion (6,3,3) + all 4 mirrors.",
+    objective:
+      "Final Level: Awaken ALL 4 constellations & toggle all 4 switches to open the Grand Portal!",
+  },
 ];
