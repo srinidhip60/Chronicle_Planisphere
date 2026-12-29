@@ -43,21 +43,28 @@ handleResize();
 
 let lastTimestamp = performance.now();
 
-function animate(timestamp) {
-  const deltaSeconds = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
-  lastTimestamp = timestamp;
-
+function update(deltaSeconds) {
   if (state.isPlaying) {
     state.rotation +=
       PLANISPHERE_DEFAULTS.baseRotationSpeed *
       state.speedMultiplier *
       deltaSeconds;
   }
-
-  renderer.render(state, timestamp / 1000);
-  controls.updateSidereal(state.rotation);
-
-  requestAnimationFrame(animate);
 }
 
-requestAnimationFrame(animate);
+function render(elapsedSeconds) {
+  renderer.render(state, elapsedSeconds);
+  controls.updateSidereal(state.rotation);
+}
+
+function gameLoop(timestamp) {
+  const deltaSeconds = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+  lastTimestamp = timestamp;
+
+  update(deltaSeconds);
+  render(timestamp / 1000);
+
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);

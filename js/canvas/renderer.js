@@ -1,135 +1,188 @@
 import { PLANISPHERE_DEFAULTS, ROMAN_HOURS, THEME } from "../config.js";
 import { CONSTELLATIONS, createStarfield } from "../data/celestialData.js";
+import { computeBoardLayout } from "./board.js";
 
 export class PlanisphereRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.stars = createStarfield(PLANISPHERE_DEFAULTS.starCount);
-    this.width = 0;
-    this.height = 0;
+    this.layout = computeBoardLayout(1, 1);
     this.dpr = 1;
   }
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.width = Math.max(1, rect.width);
-    this.height = Math.max(1, rect.height);
-    this.canvas.width = Math.round(this.width * this.dpr);
-    this.canvas.height = Math.round(this.height * this.dpr);
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+
+    this.canvas.width = Math.round(width * this.dpr);
+    this.canvas.height = Math.round(height * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    this.layout = computeBoardLayout(width, height);
   }
 
+  /**
+   * Main frame render entrypoint called from the requestAnimationFrame loop.
+   */
   render(state, elapsedSeconds) {
-    const { ctx, width, height } = this;
-    const cx = width / 2;
-    const cy = height / 2;
-    const outerRadius = Math.min(width, height) * 0.43;
+    const { ctx, layout } = this;
+    ctx.clearRect(0, 0, layout.width, layout.height);
 
-    ctx.clearRect(0, 0, width, height);
+    this.drawBackground(layout);
+    this.drawGameAreaFrame(layout);
+    this.drawSkyDisc(layout);
+    this.drawOuterBezel(layout);
 
-    this.drawSkyDisc(cx, cy, outerRadius);
-    this.drawOuterBezel(cx, cy, outerRadius);
-
-    // Rotating celestial sphere
+    // Clipped rotating celestial sphere & centered puzzle board
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(layout.cx, layout.cy);
     ctx.beginPath();
-    ctx.arc(0, 0, outerRadius * 0.92, 0, Math.PI * 2);
+    ctx.arc(0, 0, layout.innerRadius, 0, Math.PI * 2);
     ctx.clip();
 
     ctx.rotate(state.rotation);
 
     if (state.showGrid) {
-      this.drawGraticule(outerRadius * 0.92);
+      this.drawGraticule(layout.innerRadius);
     }
 
-    this.drawStars(outerRadius * 0.92, elapsedSeconds);
+    this.drawPuzzleRings(layout.puzzleRings);
+    this.drawStars(layout.innerRadius, elapsedSeconds);
 
     if (state.showConstellations) {
-      this.drawConstellations(outerRadius * 0.92);
+      this.drawConstellations(layout.innerRadius);
     }
 
     ctx.restore();
 
-    this.drawHorizonRing(cx, cy, outerRadius);
-    this.drawPolePivot(cx, cy);
+    this.drawHorizonRing(layout);
+    this.drawPolePivot(layout);
   }
 
-  drawSkyDisc(cx, cy, radius) {
+  drawBackground(layout) {
     const { ctx } = this;
+    const glow = ctx.createRadialGradient(
+      layout.cx,
+      layout.cy,
+      layout.outerRadius * 0.25,
+      layout.cx,
+      layout.cy,
+      Math.max(layout.width, layout.height) * 0.65
+    );
+    glow.addColorStop(0, "rgba(28, 47, 79, 0.34)");
+    glow.addColorStop(0.55, "rgba(11, 20, 38, 0.22)");
+    glow.addColorStop(1, "rgba(6, 11, 22, 0.55)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, layout.width, layout.height);
+  }
+
+  drawGameAreaFrame(layout) {
+    const { ctx } = this;
+    const { frameLeft, frameTop, frameSize } = layout;
+    const corner = Math.max(14, frameSize * 0.045);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(212, 175, 95, 0.28)";
+    ctx.lineWidth = 1.25;
+
+    // Subtle brass corner brackets marking the centered game area
+    const corners = [
+      [frameLeft, frameTop, 1, 1],
+      [frameLeft + frameSize, frameTop, -1, 1],
+      [frameLeft, frameTop + frameSize, 1, -1],
+      [frameLeft + frameSize, frameTop + frameSize, -1, -1],
+    ];
+
+    ctx.beginPath();
+    for (const [x, y, dx, dy] of corners) {
+      ctx.moveTo(x + dx * corner, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + dy * corner);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawSkyDisc(layout) {
+    const { ctx } = this;
+    const { cx, cy, outerRadius } = layout;
     const grad = ctx.createRadialGradient(
       cx,
-      cy - radius * 0.12,
-      radius * 0.08,
+      cy - outerRadius * 0.12,
+      outerRadius * 0.08,
       cx,
       cy,
-      radius
+      outerRadius
     );
     grad.addColorStop(0, THEME.navySlate);
     grad.addColorStop(0.55, THEME.navyMidnight);
     grad.addColorStop(1, THEME.navyAbyss);
 
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
     ctx.fillStyle = grad;
     ctx.fill();
   }
 
-  drawOuterBezel(cx, cy, radius) {
+  drawOuterBezel(layout) {
     const { ctx } = this;
+    const { cx, cy, outerRadius, innerRadius } = layout;
 
-    // Outer engraved gold rim
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
     ctx.strokeStyle = THEME.goldCelestial;
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Inner track ring
-    const innerRim = radius * 0.92;
     ctx.beginPath();
-    ctx.arc(cx, cy, innerRim, 0, Math.PI * 2);
+    ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2);
     ctx.strokeStyle = THEME.goldAntique;
     ctx.lineWidth = 1.25;
     ctx.stroke();
 
-    // Degree tick marks
     const ticks = PLANISPHERE_DEFAULTS.tickCount;
     for (let i = 0; i < ticks; i += 1) {
       const angle = (i / ticks) * Math.PI * 2 - Math.PI / 2;
       const isMajor = i % 6 === 0;
       const isMid = i % 3 === 0;
-      const tickLen = isMajor ? radius * 0.04 : isMid ? radius * 0.025 : radius * 0.015;
-
-      const x1 = cx + Math.cos(angle) * innerRim;
-      const y1 = cy + Math.sin(angle) * innerRim;
-      const x2 = cx + Math.cos(angle) * (innerRim + tickLen);
-      const y2 = cy + Math.sin(angle) * (innerRim + tickLen);
+      const tickLen = isMajor
+        ? outerRadius * 0.04
+        : isMid
+          ? outerRadius * 0.025
+          : outerRadius * 0.015;
 
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.moveTo(
+        cx + Math.cos(angle) * innerRadius,
+        cy + Math.sin(angle) * innerRadius
+      );
+      ctx.lineTo(
+        cx + Math.cos(angle) * (innerRadius + tickLen),
+        cy + Math.sin(angle) * (innerRadius + tickLen)
+      );
       ctx.strokeStyle = isMajor ? THEME.goldBright : THEME.goldCelestial;
       ctx.lineWidth = isMajor ? 1.4 : 0.85;
       ctx.stroke();
     }
 
-    // Roman numeral hour markers
-    ctx.font = `600 ${Math.max(10, Math.round(radius * 0.048))}px ${THEME.fontDisplay}`;
+    ctx.font = `600 ${Math.max(10, Math.round(outerRadius * 0.048))}px ${THEME.fontDisplay}`;
     ctx.fillStyle = THEME.goldBright;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     ROMAN_HOURS.forEach((numeral, index) => {
       const angle = (index / ROMAN_HOURS.length) * Math.PI * 2 - Math.PI / 2;
-      const labelRadius = radius * 0.962;
-      const lx = cx + Math.cos(angle) * labelRadius;
-      const ly = cy + Math.sin(angle) * labelRadius;
+      const labelRadius = outerRadius * 0.962;
 
       ctx.save();
-      ctx.translate(lx, ly);
+      ctx.translate(
+        cx + Math.cos(angle) * labelRadius,
+        cy + Math.sin(angle) * labelRadius
+      );
       ctx.rotate(angle + Math.PI / 2);
       ctx.fillText(numeral, 0, 0);
       ctx.restore();
@@ -139,7 +192,6 @@ export class PlanisphereRenderer {
   drawGraticule(radius) {
     const { ctx } = this;
 
-    // Concentric declination rings
     for (let i = 1; i <= PLANISPHERE_DEFAULTS.ringCount; i += 1) {
       const r = (radius * i) / (PLANISPHERE_DEFAULTS.ringCount + 0.35);
       ctx.beginPath();
@@ -149,7 +201,6 @@ export class PlanisphereRenderer {
       ctx.stroke();
     }
 
-    // Radial right-ascension spokes
     const spokes = 12;
     for (let i = 0; i < spokes; i += 1) {
       const angle = (i / spokes) * Math.PI * 2;
@@ -161,7 +212,6 @@ export class PlanisphereRenderer {
       ctx.stroke();
     }
 
-    // Offset antique ecliptic circle
     ctx.beginPath();
     ctx.arc(radius * 0.14, -radius * 0.08, radius * 0.62, 0, Math.PI * 2);
     ctx.strokeStyle = THEME.goldGrid;
@@ -169,6 +219,33 @@ export class PlanisphereRenderer {
     ctx.lineWidth = 1.15;
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+
+  drawPuzzleRings(puzzleRings) {
+    const { ctx } = this;
+
+    for (const ring of puzzleRings) {
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(212, 175, 95, 0.28)";
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      // Small engraved socket nodes along each puzzle ring
+      for (let i = 0; i < ring.segments; i += 1) {
+        const angle = (i / ring.segments) * Math.PI * 2;
+        const nx = Math.cos(angle) * ring.radius;
+        const ny = Math.sin(angle) * ring.radius;
+
+        ctx.beginPath();
+        ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = THEME.navyMidnight;
+        ctx.fill();
+        ctx.strokeStyle = THEME.goldCelestial;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
   }
 
   drawStars(radius, elapsedSeconds) {
@@ -205,7 +282,6 @@ export class PlanisphereRenderer {
         y: Math.sin(a) * r * radius,
       }));
 
-      // Constellation connecting lines
       ctx.beginPath();
       for (const [startIdx, endIdx] of constellation.edges) {
         const p1 = points[startIdx];
@@ -217,7 +293,6 @@ export class PlanisphereRenderer {
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Anchor stars
       let sumX = 0;
       let sumY = 0;
       for (const p of points) {
@@ -229,7 +304,6 @@ export class PlanisphereRenderer {
         ctx.fill();
       }
 
-      // Subtle engraved label
       ctx.fillStyle = THEME.parchmentSoft;
       ctx.fillText(
         constellation.name,
@@ -239,19 +313,29 @@ export class PlanisphereRenderer {
     }
   }
 
-  drawHorizonRing(cx, cy, radius) {
+  drawHorizonRing(layout) {
     const { ctx } = this;
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(cx, cy, radius * 0.88, radius * 0.68, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      layout.cx,
+      layout.cy,
+      layout.outerRadius * 0.88,
+      layout.outerRadius * 0.68,
+      0,
+      0,
+      Math.PI * 2
+    );
     ctx.strokeStyle = "rgba(212, 175, 95, 0.25)";
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
   }
 
-  drawPolePivot(cx, cy) {
+  drawPolePivot(layout) {
     const { ctx } = this;
+    const { cx, cy } = layout;
+
     ctx.beginPath();
     ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
     ctx.fillStyle = THEME.goldCelestial;
