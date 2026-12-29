@@ -69,6 +69,7 @@ export class PlanisphereRenderer {
     ctx.restore();
 
     this.drawHorizonRing(layout);
+    this.drawAlignmentIndex(layout, state);
     drawCentralHub(ctx, layout);
   }
 
@@ -358,6 +359,33 @@ export class PlanisphereRenderer {
     ctx.strokeStyle = "rgba(212, 175, 95, 0.25)";
     ctx.lineWidth = 1;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  drawAlignmentIndex(layout, state) {
+    const { ctx } = this;
+    const { cx, cy, outerRadius, innerRadius } = layout;
+
+    // 12 o'clock brass alignment pointer
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - innerRadius + 6);
+    ctx.lineTo(cx - 5, cy - innerRadius - 6);
+    ctx.lineTo(cx + 5, cy - innerRadius - 6);
+    ctx.closePath();
+    ctx.fillStyle = state.activeRing ? THEME.goldBright : THEME.goldCelestial;
+    ctx.fill();
+
+    // Subtle CW / CCW direction badge at the bottom of the outer bezel when dragging
+    if (state.activeRing && state.rotationDirection) {
+      const label = state.rotationDirection === "CW" ? "↻ CW" : "↺ CCW";
+      ctx.font = `600 11px ${THEME.fontMono}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = THEME.goldBright;
+      ctx.fillText(label, cx, cy + outerRadius + 16);
+    }
+
     ctx.restore();
   }
 

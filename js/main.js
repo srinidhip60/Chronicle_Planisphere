@@ -1,6 +1,6 @@
 import { PLANISPHERE_DEFAULTS } from "./config.js";
 import { PlanisphereRenderer } from "./canvas/renderer.js";
-import { attachStarWheelInput } from "./canvas/starWheel.js";
+import { attachStarWheelInput, updateStarWheel } from "./canvas/starWheel.js";
 import { bindControls } from "./ui/controls.js";
 import { initMenu } from "./ui/menu.js";
 
@@ -15,7 +15,18 @@ const state = {
   rotation: 0,
   hoveredRing: null,
   activeRing: null,
+  rotationDirection: null,
   ringAngles: {
+    outer: 0,
+    middle: 0,
+    inner: 0,
+  },
+  targetRingAngles: {
+    outer: 0,
+    middle: 0,
+    inner: 0,
+  },
+  snapFlash: {
     outer: 0,
     middle: 0,
     inner: 0,
@@ -35,6 +46,13 @@ const controls = bindControls(state, () => {
   state.ringAngles.outer = 0;
   state.ringAngles.middle = 0;
   state.ringAngles.inner = 0;
+  state.targetRingAngles.outer = 0;
+  state.targetRingAngles.middle = 0;
+  state.targetRingAngles.inner = 0;
+  state.snapFlash.outer = 0;
+  state.snapFlash.middle = 0;
+  state.snapFlash.inner = 0;
+  state.rotationDirection = null;
   menu?.syncSettingsUI();
 });
 
@@ -63,6 +81,8 @@ function update(deltaSeconds) {
       state.speedMultiplier *
       deltaSeconds;
   }
+
+  updateStarWheel(state, deltaSeconds);
 }
 
 function render(elapsedSeconds) {

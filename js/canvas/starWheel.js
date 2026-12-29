@@ -73,6 +73,8 @@ export function attachStarWheelInput(canvas, renderer, state) {
     if (!ringId) return;
 
     state.activeRing = ringId;
+    state.targetRingAngles[ringId] = state.ringAngles[ringId];
+    state.rotationDirection = null;
     dragAngle = getAngleFromCenter(x, y);
     canvas.setPointerCapture?.(event.pointerId);
     canvas.style.cursor = "grabbing";
@@ -86,7 +88,13 @@ export function attachStarWheelInput(canvas, renderer, state) {
       let delta = currentAngle - dragAngle;
       if (delta > Math.PI) delta -= Math.PI * 2;
       if (delta < -Math.PI) delta += Math.PI * 2;
+
+      if (Math.abs(delta) > 0.0005) {
+        state.rotationDirection = delta > 0 ? "CW" : "CCW";
+      }
+
       state.ringAngles[state.activeRing] += delta;
+      state.targetRingAngles[state.activeRing] = state.ringAngles[state.activeRing];
       dragAngle = currentAngle;
       return;
     }
@@ -97,8 +105,19 @@ export function attachStarWheelInput(canvas, renderer, state) {
   });
 
   const endDrag = () => {
-    if (!state.activeRing) return;
+    const ringId = state.activeRing;
+    if (!ringId) return;
+
+    const layer = STAR_WHEEL_LAYERS.find((l) => l.id === ringId);
+    if (layer) {
+      const step = (Math.PI * 2) / layer.symbols.length;
+      state.targetRingAngles[ringId] =
+        Math.round(state.ringAngles[ringId] / step) * step;
+      state.snapFlash[ringId] = 1;
+    }
+
     state.activeRing = null;
+    state.rotationDirection = null;
     canvas.style.cursor = state.hoveredRing ? "grab" : "default";
   };
 
@@ -113,8 +132,34 @@ export function attachStarWheelInput(canvas, renderer, state) {
 }
 
 /**
+ * Smoothly eases each non-dragged ring toward its nearest snapped symbol
+ * detent and decays snap-flash feedback over time.
+ */
+export function updateStarWheel(state, deltaSeconds) {
+  const ease = 1 - Math.exp(-14 * deltaSeconds);
+
+  for (const layer of STAR_WHEEL_LAYERS) {
+    const id = layer.id;
+    if (state.activeRing !== id) {
+      const current = state.ringAngles[id];
+      const target = state.targetRingAngles[id];
+      const diff = target - current;
+      if (Math.abs(diff) > 0.0004) {
+        state.ringAngles[id] = current + diff * ease;
+      } else {
+        state.ringAngles[id] = target;
+      }
+    }
+
+    if (state.snapFlash[id] > 0) {
+      state.snapFlash[id] = Math.max(0, state.snapFlash[id] - deltaSeconds * 2.4);
+    }
+  }
+}
+
+/**
  * Draws the three concentric rotating brass/gold star-wheel rings with
- * engraved ticks, celestial symbols, and hover/active highlights.
+ * engraved ticks, celestial symbols, and hover/active/snap highlights.
  */
 export function drawStarWheelLayers(ctx, layout, state) {
   const { innerRadius } = layout;
@@ -126,18 +171,21 @@ export function drawStarWheelLayers(ctx, layout, state) {
     const angleOffset = state.ringAngles[layer.id] || 0;
     const isActive = state.activeRing === layer.id;
     const isHovered = state.hoveredRing === layer.id;
+    const flash = state.snapFlash[layer.id] || 0;
 
     ctx.save();
     ctx.rotate(angleOffset);
 
-    // Subtle translucent brass band fill
+    // Subtle translucent brass band fill with snap flash pulse
     ctx.beginPath();
     ctx.arc(0, 0, rOut, 0, Math.PI * 2);
     ctx.arc(0, 0, rIn, 0, Math.PI * 2, true);
     ctx.closePath();
 
     if (isActive) {
-      ctx.fillStyle = "rgba(242, 213, 139, 0.16)";
+      ctx.fillStyle = "rgba(242, 213, 139, 0.18)";
+    } else if (flash > 0.01) {
+      ctx.fillStyle = `rgba(242, 213, 139, ${0.08 + flash * 0.16})`;
     } else if (isHovered) {
       ctx.fillStyle = "rgba(212, 175, 95, 0.1)";
     } else {
